@@ -6,6 +6,7 @@ from .models import Event
 
 @shared_task
 def send_email_task(subject, message, recipient):
+    """Отправка письма"""
     send_mail(
         subject=subject,
         message=message,
@@ -15,19 +16,23 @@ def send_email_task(subject, message, recipient):
     )
 
 @shared_task
-def send_event_reminders():
-    """Рассылка напоминаний за 1 день и за 6 часов до события"""
+def send_event_reminder_1_day():
+    """Напоминание за 1 день до события"""
+    today = now().date()
+    events = Event.objects.filter(meeting_time__date=today + timedelta(days=1))
+    for event in events:
+        for user in event.users.all():
+            send_email_task.delay(
+                subject=f"Напоминание: {event.name}",
+                message=f"Уже завтра! {event.description}\nВремя: {event.meeting_time}",
+                recipient=user.email
+            )
+
+@shared_task
+def send_event_reminder_6_hours():
+    """Напоминание за 6 часов до события"""
     events = Event.objects.all()
     for event in events:
-        # напоминание за 1 день
-        if event.meeting_time.date() == (now().date() + timedelta(days=1)):
-            for user in event.users.all():
-                send_email_task.delay(
-                    subject=f"Напоминание: {event.name}",
-                    message=f"Уже завтра! {event.description}\nВремя: {event.meeting_time}",
-                    recipient=user.email
-                )
-        # напоминание за 6 часов
         if event.meeting_time - timedelta(hours=6) <= now() <= event.meeting_time:
             for user in event.users.all():
                 send_email_task.delay(

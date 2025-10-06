@@ -141,27 +141,27 @@ CACHES = {
     }
 }
 
-# --- Celery / Redis ---
+# Redis для Celery
 CELERY_BROKER_URL = 'redis://localhost:6379/0'
 CELERY_RESULT_BACKEND = 'redis://localhost:6379/0'
 
-# route tasks to queues by name (we'll use 'email' queue for emails)
-CELERY_TASK_ROUTES = {
-    'events.tasks.*': {'queue': 'email'},
-}
-
-# schedule periodic job to check reminders every hour (alternative: use django-celery-beat)
 from celery.schedules import crontab
+
 CELERY_BEAT_SCHEDULE = {
-    'send_scheduled_reminders_every_hour': {
-        'task': 'events.tasks.send_scheduled_reminders',
-        'schedule': crontab(minute=0, hour='*'),  # every hour
+    'send-reminders-1-day': {
+        'task': 'events.tasks.send_event_reminder_1_day',
+        'schedule': crontab(minute=0, hour='*'),  # каждый час
+    },
+    'send-reminders-6-hours': {
+        'task': 'events.tasks.send_event_reminder_6_hours',
+        'schedule': crontab(minute=0, hour='*'),  # каждый час
     },
 }
 
-# --- Email (dev: console) ---
+# Email в консоль
 EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
-DEFAULT_FROM_EMAIL = 'noreply@cityevents.com'
+DEFAULT_FROM_EMAIL = 'noreply@example.com'
+
 
 # --- DRF + Simple JWT ---
 REST_FRAMEWORK = {
